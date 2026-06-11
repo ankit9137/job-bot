@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Bot Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ── Design tokens ── */
+  :root {
+    --bg:        #0b0f1a;
+    --bg2:       #111827;
+    --bg3:       #1a2236;
+    --bg4:       #1f2d42;
+    --border:    rgba(255,255,255,0.07);
+    --border2:   rgba(255,255,255,0.12);
+    --accent:    #22c55e;
+    --accent-dim:#16a34a;
+    --blue:      #4f8ef7;
+    --blue-dim:  #3b6fd4;
+    --purple:    #8b5cf6;
+    --warn:      #f59e0b;
+    --danger:    #ef4444;
+    --text:      #e2e8f0;
+    --text2:     #94a3b8;
+    --muted:     #64748b;
+    --radius:    10px;
+    --radius-lg: 14px;
+    --font:      'Inter', system-ui, sans-serif;
+    --mono:      'JetBrains Mono', 'Fira Code', monospace;
+    --shadow:    0 4px 16px rgba(0,0,0,0.4);
+    --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+    --glow-blue: 0 0 20px rgba(79,142,247,0.2);
+    --glow-green:0 0 20px rgba(34,197,94,0.2);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Layout ── */
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: linear-gradient(180deg, #111827 0%, #0d1424 100%);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow-y: auto;
+    position: relative;
+  }
+  .sidebar::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 200px;
+    background: linear-gradient(135deg, rgba(79,142,247,0.08) 0%, rgba(139,92,246,0.06) 100%);
+    pointer-events: none;
+  }
+
+  .sidebar-section { padding: 16px 18px; border-bottom: 1px solid var(--border); position: relative; }
+  .sidebar-section h3 {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.2px; color: var(--muted); margin-bottom: 12px;
+  }
+
+  /* ── Main ── */
+  .main { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+
+  /* ── Header ── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .header h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; color: var(--text); }
+
+  /* ── Status bar ── */
+  .status-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 24px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px; color: var(--text2);
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .status-dot.running { background: var(--accent); box-shadow: var(--glow-green); animation: pulse 1.4s infinite; }
+  .status-dot.done    { background: var(--blue); }
+  .status-dot.error   { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  /* ── Form elements ── */
+  label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 5px; }
+
+  input[type=text], input[type=number], input[type=password],
+  input[type=datetime-local], select, textarea {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(79,142,247,0.12);
+  }
+  textarea { resize: vertical; min-height: 70px; font-family: var(--mono); font-size: 12px; line-height: 1.6; }
+  select option { background: var(--bg3); }
+
+  .form-row { margin-bottom: 12px; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 16px; border-radius: var(--radius);
+    font-family: var(--font); font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.18s; white-space: nowrap;
+    position: relative; overflow: hidden;
+  }
+  .btn-green {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff; box-shadow: 0 4px 12px rgba(34,197,94,0.25);
+  }
+  .btn-green:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(34,197,94,0.35); }
+  .btn-blue {
+    background: linear-gradient(135deg, #4f8ef7, #3b6fd4);
+    color: #fff; box-shadow: 0 4px 12px rgba(79,142,247,0.25);
+  }
+  .btn-blue:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79,142,247,0.35); }
+  .btn-red {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #fff; box-shadow: 0 4px 12px rgba(239,68,68,0.25);
+  }
+  .btn-red:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(239,68,68,0.35); }
+  .btn-ghost {
+    background: var(--bg3); color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { background: var(--bg4); color: var(--text); border-color: var(--border2); }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+  .btn-full { width: 100%; }
+
+  /* ── Profile cards ── */
+  .profile-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 13px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .profile-card:hover { border-color: var(--border2); background: var(--bg4); transform: translateX(2px); }
+  .profile-card.active { border-color: var(--accent); background: rgba(34,197,94,0.06); }
+  .profile-card .pc-title { font-weight: 600; font-size: 13px; color: var(--text); }
+  .profile-card .pc-meta { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+  .profile-card .pc-actions { display: flex; gap: 4px; margin-top: 8px; }
+
+  /* ── Portal toggles ── */
+  .portal-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+  .portal-chip {
+    padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border2); background: var(--bg3);
+    color: var(--muted); transition: all 0.18s; user-select: none;
+  }
+  .portal-chip.on {
+    background: linear-gradient(135deg, #4f8ef7, #3b6fd4);
+    color: #fff; border-color: transparent;
+    box-shadow: 0 2px 8px rgba(79,142,247,0.3);
+  }
+
+  /* ── Stats row ── */
+  .stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; padding: 18px 24px; }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    position: relative; overflow: hidden;
+    transition: all 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .stat-card::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--card-top, var(--muted));
+    border-radius: 2px 2px 0 0;
+  }
+  .stat-card.green { --card-top: linear-gradient(90deg,#22c55e,#16a34a); }
+  .stat-card.blue  { --card-top: linear-gradient(90deg,#4f8ef7,#8b5cf6); }
+  .stat-card.warn  { --card-top: linear-gradient(90deg,#f59e0b,#f97316); }
+  .stat-card.red   { --card-top: linear-gradient(90deg,#ef4444,#f97316); }
+  .stat-card .val { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+  .stat-card .lbl { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 5px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .stat-card.green .val { color: var(--accent); }
+  .stat-card.blue  .val { color: var(--blue); }
+  .stat-card.warn  .val { color: var(--warn); }
+  .stat-card.red   .val { color: var(--danger); }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 24px; background: var(--bg2); }
+  .tab {
+    padding: 12px 18px; font-size: 13px; font-weight: 600;
+    color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.18s;
+  }
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  /* ── Jobs table ── */
+  .table-wrap { flex: 1; overflow-y: auto; padding: 0 24px 24px; }
+  .filter-bar { display: flex; gap: 8px; padding: 14px 24px; flex-wrap: wrap; align-items: center; background: var(--bg2); border-bottom: 1px solid var(--border); }
+  .filter-bar input, .filter-bar select { width: auto; flex: 1; min-width: 120px; max-width: 200px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 0; }
+  thead { position: sticky; top: 0; z-index: 2; }
+  th {
+    text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--muted); padding: 10px 12px;
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+  }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; color: var(--text2); }
+  td:first-child, td:nth-child(2) { color: var(--text); }
+  tr:hover td { background: rgba(79,142,247,0.04); }
+  tr.new-job td { animation: rowIn 0.5s ease; }
+  @keyframes rowIn { from { background: rgba(79,142,247,0.12); } to { background: transparent; } }
+
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .pill-green { background: rgba(34,197,94,.15); color: #4ade80; }
+  .pill-blue  { background: rgba(79,142,247,.15); color: #93c5fd; }
+  .pill-grey  { background: rgba(100,116,139,.15); color: var(--muted); }
+  .pill-red   { background: rgba(239,68,68,.15); color: #f87171; }
+  .pill-portal { padding: 2px 8px; font-size: 10px; letter-spacing: 0.3px; }
+
+  .job-link { color: var(--blue); text-decoration: none; font-size: 12px; font-weight: 500; }
+  .job-link:hover { color: #93c5fd; text-decoration: underline; }
+
+  /* ── Log panel ── */
+  .log-panel {
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.6;
+    background: #0a0e18;
+    border-top: 1px solid var(--border);
+    padding: 10px 24px; height: 160px; overflow-y: auto; flex-shrink: 0;
+  }
+  .log-line { padding: 1px 0; color: var(--muted); }
+  .log-line .ts { color: var(--bg4); margin-right: 10px; }
+  .log-line.error { color: #f87171; }
+  .log-line.info  { color: var(--text2); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.65); backdrop-filter: blur(4px);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius-lg); padding: 28px; width: 500px;
+    max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg, 0 25px 50px rgba(0,0,0,0.6));
+  }
+  .modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 20px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* ── Portal status sidebar ── */
+  .portal-status-list { display: flex; flex-direction: column; gap: 7px; }
+  .portal-status-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg3); border-radius: var(--radius);
+    padding: 7px 10px;
+  }
+  .portal-name { font-size: 12px; font-weight: 600; color: var(--text2); }
+  .portal-counts { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; color: var(--muted); padding: 60px 24px; }
+  .empty .icon { font-size: 44px; margin-bottom: 16px; opacity: 0.5; }
+  .empty p { font-size: 14px; color: var(--text2); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ═══════════════════════════ SIDEBAR ═══════════════════════════ -->
+  <aside class="sidebar">
+
+    <!-- Brand -->
+    <div style="padding:22px 18px 18px; border-bottom:1px solid var(--border); position:relative;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#4f8ef7,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 4px 12px rgba(79,142,247,0.35);">
+          &#9881;
+        </div>
+        <div>
+          <div style="font-weight:800;font-size:15px;letter-spacing:-0.4px;color:var(--text);">Job Bot Pro</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:1px;">Multi-Portal Automation</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:8px 10px;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border);">
+        <span style="font-size:11px;color:var(--muted);">Dashboard running at </span>
+        <span style="font-size:11px;color:var(--blue);font-family:var(--mono);font-weight:600;">localhost:1112</span>
+      </div>
+    </div>
+
+    <!-- Run controls -->
+    <div class="sidebar-section">
+      <h3>Run Controls</h3>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button class="btn btn-green btn-full" id="startBtn" onclick="startRun()" style="flex:1;font-size:13px;">
+          &#9654; Start Run
+        </button>
+        <button class="btn btn-red btn-sm" id="stopBtn" onclick="stopRun()" disabled style="padding:8px 14px;">&#9646;&#9646;</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;padding:7px;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border);">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="runStatusText" style="font-size:12px;color:var(--text2);font-weight:500;">Ready to run</span>
+      </div>
+    </div>
+
+    <!-- Profiles -->
+    <div class="sidebar-section" style="flex:1">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3 style="margin:0">Search Profiles</h3>
+        <button class="btn btn-ghost btn-sm" onclick="openNewProfile()">+ New</button>
+      </div>
+      <div id="profileList">
+        {% for name, p in profiles.items() %}
+        <div class="profile-card" id="pc-{{ loop.index }}" onclick="loadProfile('{{ name }}')">
+          <div class="pc-title">{{ name }}</div>
+          <div class="pc-meta">
+            {{ p.keywords[:2]|join(', ') }}{% if p.keywords|length > 2 %} +{{ p.keywords|length - 2 }} more{% endif %}
+            · {{ p.location }}
+          </div>
+          <div class="pc-meta">₹{{ p.salary_min_lpa }}–{{ p.salary_max_lpa }} LPA · Exp {{ p.experience_min }}–{{ p.experience_max }} yr</div>
+          <div class="pc-actions">
+            <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editProfile('{{ name }}')">Edit</button>
+            <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="event.stopPropagation();deleteProfile('{{ name }}')">Delete</button>
+          </div>
+        </div>
+        {% else %}
+        <div style="color:var(--muted);font-size:12px;text-align:center;padding:12px;">
+          No profiles yet. Click + New to create one.
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Live portal stats -->
+    <div class="sidebar-section">
+      <h3>Portal Results</h3>
+      <div class="portal-status-list" id="portalStats">
+        <div style="color:var(--muted);font-size:12px;">Run a search to see results.</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ═══════════════════════════ MAIN ═══════════════════════════════ -->
+  <div class="main">
+
+    <!-- Header -->
+    <div class="header">
+      <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#22c55e,#16a34a);display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 3px 10px rgba(34,197,94,0.3);">&#128202;</div>
+      <h1>Job Results Dashboard</h1>
+      <div style="margin-left:auto;display:flex;gap:6px;align-items:center;">
+        <button class="btn btn-ghost btn-sm" onclick="refreshJobs()">&#8635; Refresh</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="clearJobs()">&#128465; Clear</button>
+        <a href="/api/jobs" class="btn btn-ghost btn-sm" download="jobs.json">&#8595; Export</a>
+      </div>
+    </div>
+
+    <!-- Status bar -->
+    <div class="status-bar">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText" style="font-weight:500;">Idle</span>
+      <span style="margin-left:auto;font-family:var(--mono);" id="jobCount">{{ existing_jobs|length }} jobs loaded</span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card green">
+        <div class="val" id="statApplied">0</div>
+        <div class="lbl">&#10003; Applied</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="val" id="statFound">{{ existing_jobs|length }}</div>
+        <div class="lbl">&#9740; Found</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="val" id="statSkipped">0</div>
+        <div class="lbl">&#8680; Skipped</div>
+      </div>
+      <div class="stat-card red">
+        <div class="val" id="statFailed">0</div>
+        <div class="lbl">&#10007; Failed</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('jobs',this)">Jobs Table</div>
+      <div class="tab" onclick="switchTab('search',this)">Search Config</div>
+      <div class="tab" onclick="switchTab('creds',this)">Credentials</div>
+      <div class="tab" onclick="switchTab('posts',this)">LinkedIn Posts</div>
+      <div class="tab" onclick="switchTab('inbox',this)">Inbox</div>
+    </div>
+
+    <!-- Tab: Jobs -->
+    <div id="tab-jobs" class="tab-content">
+      <div class="filter-bar">
+        <input type="text" id="filterText" placeholder="Search title, company..." oninput="filterJobs()">
+        <select id="filterPortal" onchange="filterJobs()">
+          <option value="">All Portals</option>
+          <option>LinkedIn</option><option>Naukri</option><option>Indeed</option>
+          <option>Foundit</option><option>Shine</option><option>TimesJobs</option>
+        </select>
+        <select id="filterStatus" onchange="filterJobs()">
+          <option value="">All Status</option>
+          <option value="applied">Applied</option>
+          <option value="skipped">Skipped</option>
+          <option value="failed">Failed</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Portal</th>
+              <th>Title</th>
+              <th>Company</th>
+              <th>Location</th>
+              <th>Salary</th>
+              <th>Status</th>
+              <th>Time</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+          <tbody id="jobsBody">
+            {% if existing_jobs %}
+              {% for job in existing_jobs %}
+              <tr>
+                <td><span class="pill pill-blue pill-portal">{{ job.portal }}</span></td>
+                <td style="max-width:200px;font-weight:500;">{{ job.title }}</td>
+                <td style="color:var(--muted)">{{ job.company }}</td>
+                <td style="color:var(--muted)">{{ job.location }}</td>
+                <td>{{ job.salary or '—' }}</td>
+                <td>
+                  {% if job.apply_status == 'applied' %}
+                    <span class="pill pill-green">✓ Applied</span>
+                  {% elif job.apply_status == 'skipped' %}
+                    <span class="pill pill-grey">Skipped</span>
+                  {% elif job.apply_status == 'failed' %}
+                    <span class="pill pill-red">Failed</span>
+                  {% else %}
+                    <span class="pill pill-grey">{{ job.apply_status }}</span>
+                  {% endif %}
+                </td>
+                <td style="color:var(--muted);font-size:11px;">{{ job.scraped_at }}</td>
+                <td>{% if job.job_url %}<a href="{{ job.job_url }}" target="_blank" class="job-link">Open ↗</a>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="8">
+                <div class="empty">
+                  <div class="icon">🔍</div>
+                  <p>No jobs yet. Configure a profile and start a run.</p>
+                </div>
+              </td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab: Search Config -->
+    <div id="tab-search" class="tab-content" style="display:none; padding:24px; overflow-y:auto; flex:1">
+      <div style="max-width:640px">
+        <h2 style="font-size:15px;margin-bottom:16px;color:var(--muted)">Search Configuration</h2>
+
+        <div class="form-row">
+          <label>Keywords (one per line)</label>
+          <textarea id="cfgKeywords" rows="5" placeholder="Azure Administrator&#10;Cloud Engineer&#10;IT Trainer Microsoft&#10;Intune Administrator"></textarea>
+        </div>
+        <div class="form-row">
+          <label>Location</label>
+          <input type="text" id="cfgLocation" value="Noida" placeholder="Noida, Delhi NCR, Mumbai...">
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label>Min Experience (years)</label>
+            <input type="number" id="cfgExpMin" value="3" min="0" max="30">
+          </div>
+          <div>
+            <label>Max Experience (years)</label>
+            <input type="number" id="cfgExpMax" value="8" min="0" max="30">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label>Min Salary (LPA)</label>
+            <input type="number" id="cfgSalMin" value="8" min="0">
+          </div>
+          <div>
+            <label>Max Salary (LPA)</label>
+            <input type="number" id="cfgSalMax" value="20" min="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Date Posted</label>
+          <select id="cfgDatePosted">
+            <option value="past_24h">Past 24 hours</option>
+            <option value="past_week" selected>Past Week</option>
+            <option value="past_month">Past Month</option>
+            <option value="any_time">Any Time</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Max Applications Per Portal</label>
+          <input type="number" id="cfgMaxPerPortal" value="10" min="1" max="50">
+        </div>
+        <div class="form-row">
+          <label>Portals to Search</label>
+          <div class="portal-toggles" id="portalToggles">
+            <div class="portal-chip on" data-portal="linkedin">LinkedIn</div>
+            <div class="portal-chip on" data-portal="naukri">Naukri</div>
+            <div class="portal-chip on" data-portal="indeed">Indeed</div>
+            <div class="portal-chip on" data-portal="foundit">Foundit</div>
+            <div class="portal-chip on" data-portal="shine">Shine</div>
+            <div class="portal-chip on" data-portal="timesjobs">TimesJobs</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Blacklisted Keywords (comma separated)</label>
+          <input type="text" id="cfgBlackKw" placeholder="unpaid, intern, fresher only">
+        </div>
+        <div class="form-row">
+          <label>Blacklisted Companies (comma separated)</label>
+          <input type="text" id="cfgBlackCo" placeholder="XYZ Corp, ABC Ltd">
+        </div>
+
+        <div class="form-row" style="margin-top:8px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="cfgUseAI" style="width:16px;height:16px;accent-color:var(--accent2);">
+            <span>Use Gemini AI to fill open-ended form questions</span>
+            <span style="color:var(--muted);font-size:11px;">(requires Gemini API key in Credentials)</span>
+          </label>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn btn-blue" onclick="saveAsProfile()">💾 Save as Profile</button>
+          <button class="btn btn-green" onclick="startRun()">▶ Run Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Credentials -->
+    <div id="tab-creds" class="tab-content" style="display:none; padding:24px; overflow-y:auto; flex:1">
+      <div style="max-width:640px">
+        <h2 style="font-size:15px;margin-bottom:4px;color:var(--muted)">Portal Credentials</h2>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:16px;">⚠️ Stored locally only. Disable 2FA on each portal before running.</p>
+
+        <div id="credsForm">
+          <!-- Gemini API key -->
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;">
+            <div style="font-weight:600;font-size:13px;margin-bottom:12px;">🤖 Gemini AI Key</div>
+            <div class="form-row">
+              <label>Gemini API Key</label>
+              <input type="password" id="geminiApiKey" placeholder="AIza...">
+            </div>
+            <p style="color:var(--muted);font-size:11px;margin-top:6px;">Used for post suggestions, chat replies, and AI form-filling. Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent2)">aistudio.google.com</a></p>
+          </div>
+
+          <!-- Personal info -->
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;">
+            <div style="font-weight:600;font-size:13px;margin-bottom:12px;">👤 Your Profile</div>
+            <div class="form-row-2">
+              <div><label>Full Name</label><input type="text" id="pFullName" placeholder="Ankit Sharma"></div>
+              <div><label>Phone</label><input type="text" id="pPhone" placeholder="+91-9999999999"></div>
+            </div>
+            <div class="form-row-2">
+              <div><label>City</label><input type="text" id="pCity" placeholder="Noida"></div>
+              <div><label>Years Experience</label><input type="number" id="pExp" value="5"></div>
+            </div>
+          </div>
+
+          <!-- Chrome profile -->
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;">
+            <div style="font-weight:600;font-size:13px;margin-bottom:10px;">🌐 Chrome Profile (use saved logins)</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+              <input type="checkbox" id="useChromeProfile" style="width:16px;height:16px;accent-color:var(--accent2);" onchange="onChromeProfileToggle()">
+              <span style="font-size:13px;">Use saved Chrome profile — no passwords needed</span>
+            </label>
+            <div id="chromeProfileSection" style="display:none;">
+              <div class="form-row">
+                <label>Chrome Profile</label>
+                <select id="chromeProfileSelect" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:13px;width:100%;">
+                  <option value="Default">Default</option>
+                </select>
+              </div>
+              <p style="color:var(--muted);font-size:11px;margin-top:8px;">
+                Chrome must be <strong>fully closed</strong> before starting, otherwise the browser won't launch.<br>
+                Profile is used for job search, posts, and inbox — no passwords are required when this is enabled.
+              </p>
+            </div>
+          </div>
+
+          <!-- Per-portal creds -->
+          {% for portal in ['linkedin','naukri','indeed','foundit','shine','timesjobs'] %}
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;">
+            <div style="font-weight:600;font-size:13px;margin-bottom:12px;text-transform:capitalize;">
+              {% if portal == 'linkedin' %}🔵{% elif portal == 'naukri' %}🟠{% elif portal == 'indeed' %}🔵{% elif portal == 'foundit' %}🟣{% elif portal == 'shine' %}🟡{% else %}🔴{% endif %}
+              {{ portal|capitalize }}
+            </div>
+            <div class="form-row-2">
+              <div><label>Email</label><input type="text" id="cred_{{ portal }}_email" placeholder="{{ portal }}@gmail.com"></div>
+              <div><label>Password</label><input type="password" id="cred_{{ portal }}_pwd" placeholder="••••••••"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <button class="btn btn-blue" onclick="saveCreds()">💾 Save Credentials</button>
+        <span id="credsSaved" style="color:var(--accent);font-size:12px;margin-left:12px;display:none;">✓ Saved!</span>
+      </div>
+    </div>
+
+    <!-- Tab: LinkedIn Posts -->
+    <div id="tab-posts" class="tab-content" style="display:none; padding:24px; overflow-y:auto; flex:1">
+      <div style="max-width:720px">
+        <h2 style="font-size:15px;margin-bottom:4px;color:var(--muted)">LinkedIn Posts</h2>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:20px;">Write or AI-generate posts, post now or schedule for later.</p>
+
+        <!-- Gemini suggest -->
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;">
+          <div style="font-weight:600;font-size:13px;margin-bottom:10px;">Gemini AI — Write Post</div>
+          <div style="display:flex;gap:8px;align-items:flex-end;">
+            <div style="flex:1">
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Topic or idea</label>
+              <input type="text" id="postTopic" placeholder="e.g. Azure cloud migration tips, my 10-year IT journey..." style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:8px 10px;font-size:13px;">
+            </div>
+            <button class="btn btn-blue" id="suggestBtn" onclick="suggestPost()" style="height:36px;white-space:nowrap;">
+              <span id="suggestBtnText">Suggest with AI</span>
+            </button>
+          </div>
+          <div id="suggestError" style="color:var(--danger);font-size:12px;margin-top:6px;display:none;"></div>
+        </div>
+
+        <!-- Composer -->
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-weight:600;font-size:13px;">Post Content</div>
+            <span id="postCharCount" style="font-size:12px;color:var(--muted);">0 / 3000</span>
+          </div>
+          <textarea id="postText" rows="7" placeholder="Write your post here or use AI above..."
+            oninput="updateCharCount()"
+            style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:10px;font-size:13px;resize:vertical;font-family:var(--font);line-height:1.6;"></textarea>
+
+          <div style="display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn btn-green" id="postNowBtn" onclick="postNow()">
+              <span id="postNowBtnText">Post Now</span>
+            </button>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="datetime-local" id="scheduleTime" style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:6px 8px;font-size:12px;">
+              <button class="btn btn-blue" onclick="schedulePost()">Schedule</button>
+            </div>
+            <button class="btn btn-ghost" onclick="document.getElementById('postText').value='';updateCharCount();">Clear</button>
+            <span id="postNowStatus" style="font-size:12px;color:var(--muted);margin-left:auto;"></span>
+          </div>
+        </div>
+
+        <!-- Scheduled queue -->
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:600;font-size:13px;">Scheduled Posts</span>
+            <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;" onclick="loadScheduledPosts()">Refresh</button>
+          </div>
+          <table style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr style="background:var(--bg3);">
+                <th style="padding:8px 16px;text-align:left;font-size:11px;color:var(--muted);font-weight:600;">SCHEDULED TIME</th>
+                <th style="padding:8px 16px;text-align:left;font-size:11px;color:var(--muted);font-weight:600;">PREVIEW</th>
+                <th style="padding:8px 16px;text-align:left;font-size:11px;color:var(--muted);font-weight:600;">STATUS</th>
+                <th style="padding:8px 16px;"></th>
+              </tr>
+            </thead>
+            <tbody id="scheduledPostsBody">
+              <tr><td colspan="4" style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">No scheduled posts</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Post history -->
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:600;font-size:13px;">Post History</span>
+            <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;" onclick="loadPosts()">Refresh</button>
+          </div>
+          <table style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr style="background:var(--bg3);">
+                <th style="padding:8px 16px;text-align:left;font-size:11px;color:var(--muted);font-weight:600;">TIME</th>
+                <th style="padding:8px 16px;text-align:left;font-size:11px;color:var(--muted);font-weight:600;">PREVIEW</th>
+                <th style="padding:8px 16px;text-align:left;font-size:11px;color:var(--muted);font-weight:600;">STATUS</th>
+              </tr>
+            </thead>
+            <tbody id="postsHistoryBody">
+              <tr><td colspan="3" style="padding:24px;text-align:center;color:var(--muted);font-size:13px;">No posts yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Inbox -->
+    <div id="tab-inbox" class="tab-content" style="display:none; padding:24px; overflow-y:auto; flex:1">
+      <div style="max-width:760px">
+        <h2 style="font-size:15px;margin-bottom:4px;color:var(--muted)">LinkedIn Inbox</h2>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:16px;">Fetch your messages, get AI-suggested replies, and send them directly — a browser window will open briefly.</p>
+
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+          <button class="btn btn-blue" id="fetchInboxBtn" onclick="fetchInbox()">
+            <span id="fetchInboxBtnText">Fetch Messages</span>
+          </button>
+          <span id="inboxStatus" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+
+        <div id="inboxList" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+    </div>
+
+    <!-- Live log -->
+    <div class="log-panel" id="logPanel">
+      <div class="log-line"><span class="ts">--:--:--</span>Job Bot Dashboard ready on port 1112</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════ MODALS ═══════════════════ -->
+
+<!-- New/Edit Profile Modal -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal">
+    <h2 id="modalTitle">New Search Profile</h2>
+
+    <div class="form-row">
+      <label>Profile Name</label>
+      <input type="text" id="mProfileName" placeholder="e.g. Azure Admin, IT Trainer...">
+    </div>
+    <div class="form-row">
+      <label>Keywords (one per line)</label>
+      <textarea id="mKeywords" rows="4" placeholder="Azure Administrator&#10;Cloud Engineer"></textarea>
+    </div>
+    <div class="form-row">
+      <label>Location</label>
+      <input type="text" id="mLocation" placeholder="Noida">
+    </div>
+    <div class="form-row-2">
+      <div><label>Min Exp (yr)</label><input type="number" id="mExpMin" value="0"></div>
+      <div><label>Max Exp (yr)</label><input type="number" id="mExpMax" value="10"></div>
+    </div>
+    <div class="form-row-2">
+      <div><label>Min Salary (LPA)</label><input type="number" id="mSalMin" value="5"></div>
+      <div><label>Max Salary (LPA)</label><input type="number" id="mSalMax" value="20"></div>
+    </div>
+    <div class="form-row">
+      <label>Portals</label>
+      <div class="portal-toggles" id="mPortalToggles">
+        <div class="portal-chip on" data-portal="linkedin">LinkedIn</div>
+        <div class="portal-chip on" data-portal="naukri">Naukri</div>
+        <div class="portal-chip on" data-portal="indeed">Indeed</div>
+        <div class="portal-chip on" data-portal="foundit">Foundit</div>
+        <div class="portal-chip on" data-portal="shine">Shine</div>
+        <div class="portal-chip on" data-portal="timesjobs">TimesJobs</div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-green" onclick="saveProfile()">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let allJobs = [];
+let eventSource = null;
+let runStatus = '{{ run_status }}';
+let editingProfile = null;
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Collect existing rows
+  allJobs = Array.from(document.querySelectorAll('#jobsBody tr')).map(r => ({
+    row: r,
+    text: r.innerText.toLowerCase()
+  }));
+  loadCreds();
+  setupPortalChips();
+  connectSSE();
+  updateStats();
+  loadPosts();
+  loadScheduledPosts();
+});
+
+// ── SSE ────────────────────────────────────────────────────────────────────
+function connectSSE() {
+  eventSource = new EventSource('/stream');
+  eventSource.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'ping') return;
+
+    if (msg.type === 'log') {
+      appendLog(msg.data);
+    }
+    if (msg.type === 'status') {
+      setStatus(msg.data.status);
+    }
+    if (msg.type === 'job') {
+      appendJobRow(msg.data);
+    }
+    if (msg.type === 'summary') {
+      updatePortalStats(msg.data);
+    }
+    if (msg.type === 'post_status') {
+      loadPosts();
+    }
+    if (msg.type === 'scheduled_post_firing' || msg.type === 'scheduled_post_done') {
+      loadScheduledPosts();
+      loadPosts();
+    }
+  };
+}
+
+// ── Status ─────────────────────────────────────────────────────────────────
+function setStatus(s) {
+  runStatus = s;
+  const dot  = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn  = document.getElementById('stopBtn');
+
+  dot.className = 'status-dot ' + s;
+  const labels = { idle:'Idle', running:'Running...', done:'Completed', error:'Error', stopped:'Stopped' };
+  text.textContent = labels[s] || s;
+  const rtEl = document.getElementById('runStatusText');
+  if (rtEl) rtEl.textContent = labels[s] || s;
+
+  startBtn.disabled = (s === 'running');
+  stopBtn.disabled  = (s !== 'running');
+}
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).style.display = 'flex';
+  document.getElementById('tab-' + tab).style.flexDirection = 'column';
+  el.classList.add('active');
+}
+
+// ── Portal chips ───────────────────────────────────────────────────────────
+function setupPortalChips() {
+  document.querySelectorAll('.portal-chip').forEach(chip => {
+    chip.addEventListener('click', () => chip.classList.toggle('on'));
+  });
+}
+
+function getSelectedPortals(containerId) {
+  return Array.from(document.querySelectorAll(`#${containerId} .portal-chip.on`))
+    .map(c => c.dataset.portal);
+}
+
+// ── Build search config from UI ────────────────────────────────────────────
+function buildSearchConfig() {
+  const keywords = document.getElementById('cfgKeywords').value
+    .split('\n').map(k => k.trim()).filter(Boolean);
+  return {
+    keywords,
+    location:            document.getElementById('cfgLocation').value.trim(),
+    experience_min:      parseInt(document.getElementById('cfgExpMin').value) || 0,
+    experience_max:      parseInt(document.getElementById('cfgExpMax').value) || 10,
+    salary_min_lpa:      parseInt(document.getElementById('cfgSalMin').value) || 0,
+    salary_max_lpa:      parseInt(document.getElementById('cfgSalMax').value) || 99,
+    date_posted:         document.getElementById('cfgDatePosted').value,
+    max_per_portal:      parseInt(document.getElementById('cfgMaxPerPortal').value) || 10,
+    portals:             getSelectedPortals('portalToggles'),
+    blacklisted_keywords: document.getElementById('cfgBlackKw').value.split(',').map(s=>s.trim()).filter(Boolean),
+    blacklisted_companies: document.getElementById('cfgBlackCo').value.split(',').map(s=>s.trim()).filter(Boolean),
+  };
+}
+
+// ── Build creds from UI ────────────────────────────────────────────────────
+function buildCreds() {
+  const portals = ['linkedin','naukri','indeed','foundit','shine','timesjobs'];
+  const creds = { portals: {}, profile: {} };
+  portals.forEach(p => {
+    creds.portals[p] = {
+      enabled: true,
+      email:    document.getElementById(`cred_${p}_email`)?.value || '',
+      password: document.getElementById(`cred_${p}_pwd`)?.value || '',
+    };
+  });
+  creds.profile = {
+    full_name:            document.getElementById('pFullName')?.value || '',
+    phone:                document.getElementById('pPhone')?.value || '',
+    current_city:         document.getElementById('pCity')?.value || '',
+    years_of_experience:  document.getElementById('pExp')?.value || '3',
+  };
+  return creds;
+}
+
+// ── Start run ──────────────────────────────────────────────────────────────
+async function startRun() {
+  const searchConfig = buildSearchConfig();
+  const portalCreds  = buildCreds();
+
+  if (!searchConfig.keywords.length) {
+    alert('Add at least one keyword before starting.');
+    switchTab('search', document.querySelector('.tab'));
+    return;
+  }
+  if (!searchConfig.portals.length) {
+    alert('Select at least one portal.');
+    return;
+  }
+
+  setStatus('running');
+  appendLog({ ts: now(), msg: '▶ Run started from dashboard', level: 'info' });
+
+  const res = await fetch('/api/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      search_config: searchConfig,
+      portal_creds:  portalCreds,
+      gemini_key:    getGeminiKey(),
+      use_ai_forms:  document.getElementById('cfgUseAI')?.checked || false,
+      ...getChromeProfileArgs(),
+    })
+  });
+  const data = await res.json();
+  if (data.error) {
+    alert(data.error);
+    setStatus('idle');
+  }
+}
+
+async function stopRun() {
+  await fetch('/api/stop', { method: 'POST' });
+  setStatus('stopped');
+}
+
+// ── Job rows ───────────────────────────────────────────────────────────────
+function appendJobRow(job) {
+  const tbody = document.getElementById('jobsBody');
+
+  // Remove empty state row
+  const empty = tbody.querySelector('td[colspan]');
+  if (empty) empty.parentElement.remove();
+
+  const statusPill = {
+    applied: '<span class="pill pill-green">✓ Applied</span>',
+    skipped: '<span class="pill pill-grey">Skipped</span>',
+    failed:  '<span class="pill pill-red">Failed</span>',
+  }[job.apply_status] || `<span class="pill pill-grey">${job.apply_status}</span>`;
+
+  const tr = document.createElement('tr');
+  tr.className = 'new-job';
+  tr.innerHTML = `
+    <td><span class="pill pill-blue pill-portal">${job.portal}</span></td>
+    <td style="max-width:200px;font-weight:500">${job.title || '—'}</td>
+    <td style="color:var(--muted)">${job.company || '—'}</td>
+    <td style="color:var(--muted)">${job.location || '—'}</td>
+    <td>${job.salary || '—'}</td>
+    <td>${statusPill}</td>
+    <td style="color:var(--muted);font-size:11px">${job.scraped_at || ''}</td>
+    <td>${job.job_url ? `<a href="${job.job_url}" target="_blank" class="job-link">Open ↗</a>` : ''}</td>
+  `;
+  tbody.insertBefore(tr, tbody.firstChild);
+  allJobs.unshift({ row: tr, text: tr.innerText.toLowerCase() });
+  updateStats();
+  document.getElementById('jobCount').textContent = `${allJobs.length} jobs`;
+}
+
+// ── Log ────────────────────────────────────────────────────────────────────
+function appendLog(entry) {
+  const panel = document.getElementById('logPanel');
+  const div = document.createElement('div');
+  div.className = 'log-line ' + (entry.level || 'info');
+  div.innerHTML = `<span class="ts">${entry.ts}</span>${escHtml(entry.msg)}`;
+  panel.appendChild(div);
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function now() {
+  return new Date().toTimeString().slice(0,8);
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+function updateStats() {
+  const rows = allJobs.map(j => j.row);
+  let applied=0, skipped=0, failed=0;
+  rows.forEach(r => {
+    const t = r.innerText.toLowerCase();
+    if (t.includes('✓ applied') || t.includes('applied')) applied++;
+    else if (t.includes('skipped')) skipped++;
+    else if (t.includes('failed')) failed++;
+  });
+  document.getElementById('statApplied').textContent = applied;
+  document.getElementById('statFound').textContent   = rows.length;
+  document.getElementById('statSkipped').textContent = skipped;
+  document.getElementById('statFailed').textContent  = failed;
+}
+
+function updatePortalStats(summary) {
+  const el = document.getElementById('portalStats');
+  if (!summary || !Object.keys(summary).length) return;
+  el.innerHTML = Object.entries(summary).map(([p, c]) => `
+    <div class="portal-status-row">
+      <span class="portal-name">${p}</span>
+      <span class="portal-counts">✅${c.applied} ⏭️${c.skipped} ❌${c.failed}</span>
+    </div>
+  `).join('');
+}
+
+// ── Filter ─────────────────────────────────────────────────────────────────
+function filterJobs() {
+  const text    = document.getElementById('filterText').value.toLowerCase();
+  const portal  = document.getElementById('filterPortal').value.toLowerCase();
+  const status  = document.getElementById('filterStatus').value.toLowerCase();
+
+  allJobs.forEach(({ row, text: rt }) => {
+    const match =
+      (!text   || rt.includes(text))   &&
+      (!portal || rt.includes(portal)) &&
+      (!status || rt.includes(status));
+    row.style.display = match ? '' : 'none';
+  });
+}
+
+// ── Refresh ────────────────────────────────────────────────────────────────
+async function refreshJobs() {
+  const data = await fetch('/api/jobs').then(r => r.json());
+  const tbody = document.getElementById('jobsBody');
+  tbody.innerHTML = '';
+  allJobs = [];
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><div class="icon">🔍</div><p>No jobs yet.</p></div></td></tr>`;
+    return;
+  }
+  data.forEach(job => appendJobRow(job));
+  updateStats();
+}
+
+// ── Clear ──────────────────────────────────────────────────────────────────
+async function clearJobs() {
+  if (!confirm('Clear all job records? This cannot be undone.')) return;
+  await fetch('/api/clear-jobs', { method: 'POST' });
+  allJobs = [];
+  document.getElementById('jobsBody').innerHTML =
+    `<tr><td colspan="8"><div class="empty"><div class="icon">🔍</div><p>No jobs yet. Start a run to find jobs.</p></div></td></tr>`;
+  updateStats();
+}
+
+// ── Credentials (localStorage) ─────────────────────────────────────────────
+function saveCreds() {
+  const creds = buildCreds();
+  localStorage.setItem('jobbot_creds', JSON.stringify(creds));
+  localStorage.setItem('gemini_key', document.getElementById('geminiApiKey')?.value || '');
+  localStorage.setItem('use_chrome_profile', document.getElementById('useChromeProfile')?.checked ? '1' : '0');
+  const sel = document.getElementById('chromeProfileSelect');
+  if (sel) localStorage.setItem('chrome_profile_name', sel.value);
+  const saved = document.getElementById('credsSaved');
+  saved.style.display = 'inline';
+  setTimeout(() => saved.style.display = 'none', 2000);
+}
+
+function getGeminiKey() {
+  return localStorage.getItem('gemini_key') || document.getElementById('geminiApiKey')?.value || '';
+}
+
+function getChromeProfileArgs() {
+  const use = document.getElementById('useChromeProfile')?.checked || localStorage.getItem('use_chrome_profile') === '1';
+  if (!use) return {};
+  const name = document.getElementById('chromeProfileSelect')?.value || localStorage.getItem('chrome_profile_name') || 'Default';
+  return { use_chrome_profile: true, chrome_profile_name: name };
+}
+
+async function onChromeProfileToggle() {
+  const use = document.getElementById('useChromeProfile')?.checked;
+  const section = document.getElementById('chromeProfileSection');
+  if (section) section.style.display = use ? 'block' : 'none';
+  if (use) await loadChromeProfiles();
+}
+
+async function loadChromeProfiles() {
+  try {
+    const res  = await fetch('/api/chrome-profiles');
+    const data = await res.json();
+    const sel  = document.getElementById('chromeProfileSelect');
+    if (!sel) return;
+    const saved = localStorage.getItem('chrome_profile_name') || 'Default';
+    sel.innerHTML = '';
+    (data.profiles || []).forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.dir;
+      opt.textContent = `${p.name} (${p.dir})`;
+      if (p.dir === saved) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    if (!sel.options.length) {
+      sel.innerHTML = '<option value="Default">Default</option>';
+    }
+  } catch(e) {
+    console.warn('Could not load Chrome profiles:', e);
+  }
+}
+
+function loadCreds() {
+  try {
+    const stored = localStorage.getItem('jobbot_creds');
+    if (!stored) return;
+    const creds = JSON.parse(stored);
+    const portals = ['linkedin','naukri','indeed','foundit','shine','timesjobs'];
+    portals.forEach(p => {
+      const pc = creds.portals?.[p] || {};
+      const eEl = document.getElementById(`cred_${p}_email`);
+      const pEl = document.getElementById(`cred_${p}_pwd`);
+      if (eEl) eEl.value = pc.email || '';
+      if (pEl) pEl.value = pc.password || '';
+    });
+    const pr = creds.profile || {};
+    if (document.getElementById('pFullName')) document.getElementById('pFullName').value = pr.full_name || '';
+    if (document.getElementById('pPhone'))    document.getElementById('pPhone').value    = pr.phone || '';
+    if (document.getElementById('pCity'))     document.getElementById('pCity').value     = pr.current_city || '';
+    if (document.getElementById('pExp'))      document.getElementById('pExp').value      = pr.years_of_experience || '3';
+    const gk = localStorage.getItem('gemini_key') || '';
+    if (document.getElementById('geminiApiKey')) document.getElementById('geminiApiKey').value = gk;
+    const useChrome = localStorage.getItem('use_chrome_profile') === '1';
+    const cpEl = document.getElementById('useChromeProfile');
+    if (cpEl) { cpEl.checked = useChrome; onChromeProfileToggle(); }
+  } catch(e) {}
+}
+
+// ── Profiles ───────────────────────────────────────────────────────────────
+function openNewProfile() {
+  editingProfile = null;
+  document.getElementById('modalTitle').textContent = 'New Search Profile';
+  document.getElementById('mProfileName').value = '';
+  document.getElementById('mKeywords').value = '';
+  document.getElementById('mLocation').value = 'Noida';
+  document.getElementById('mExpMin').value = '0';
+  document.getElementById('mExpMax').value = '10';
+  document.getElementById('mSalMin').value = '5';
+  document.getElementById('mSalMax').value = '20';
+  document.querySelectorAll('#mPortalToggles .portal-chip').forEach(c => c.classList.add('on'));
+  document.getElementById('profileModal').classList.add('open');
+}
+
+function editProfile(name) {
+  editingProfile = name;
+  fetch('/api/profiles').then(r => r.json()).then(profiles => {
+    const p = profiles[name];
+    if (!p) return;
+    document.getElementById('modalTitle').textContent = 'Edit Profile';
+    document.getElementById('mProfileName').value = name;
+    document.getElementById('mKeywords').value = (p.keywords || []).join('\n');
+    document.getElementById('mLocation').value = p.location || '';
+    document.getElementById('mExpMin').value = p.experience_min || 0;
+    document.getElementById('mExpMax').value = p.experience_max || 10;
+    document.getElementById('mSalMin').value = p.salary_min_lpa || 5;
+    document.getElementById('mSalMax').value = p.salary_max_lpa || 20;
+    const selectedPortals = p.portals || [];
+    document.querySelectorAll('#mPortalToggles .portal-chip').forEach(c => {
+      c.classList.toggle('on', selectedPortals.includes(c.dataset.portal));
+    });
+    document.getElementById('profileModal').classList.add('open');
+  });
+}
+
+async function saveProfile() {
+  const name = document.getElementById('mProfileName').value.trim();
+  if (!name) { alert('Enter a profile name'); return; }
+
+  const profileData = {
+    keywords:       document.getElementById('mKeywords').value.split('\n').map(k=>k.trim()).filter(Boolean),
+    location:       document.getElementById('mLocation').value.trim(),
+    experience_min: parseInt(document.getElementById('mExpMin').value),
+    experience_max: parseInt(document.getElementById('mExpMax').value),
+    salary_min_lpa: parseInt(document.getElementById('mSalMin').value),
+    salary_max_lpa: parseInt(document.getElementById('mSalMax').value),
+    portals:        getSelectedPortals('mPortalToggles'),
+  };
+
+  await fetch('/api/profiles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, profile: profileData })
+  });
+
+  closeModal();
+  location.reload();
+}
+
+async function deleteProfile(name) {
+  if (!confirm(`Delete profile "${name}"?`)) return;
+  await fetch(`/api/profiles/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  location.reload();
+}
+
+function loadProfile(name) {
+  fetch('/api/profiles').then(r => r.json()).then(profiles => {
+    const p = profiles[name];
+    if (!p) return;
+
+    document.getElementById('cfgKeywords').value = (p.keywords || []).join('\n');
+    document.getElementById('cfgLocation').value  = p.location || '';
+    document.getElementById('cfgExpMin').value    = p.experience_min || 0;
+    document.getElementById('cfgExpMax').value    = p.experience_max || 10;
+    document.getElementById('cfgSalMin').value    = p.salary_min_lpa || 0;
+    document.getElementById('cfgSalMax').value    = p.salary_max_lpa || 99;
+
+    const selectedPortals = p.portals || [];
+    document.querySelectorAll('#portalToggles .portal-chip').forEach(c => {
+      c.classList.toggle('on', selectedPortals.includes(c.dataset.portal));
+    });
+
+    // Highlight active profile card
+    document.querySelectorAll('.profile-card').forEach(c => c.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+
+    // Switch to search tab
+    switchTab('search', document.querySelectorAll('.tab')[1]);
+    appendLog({ ts: now(), msg: `📋 Loaded profile: ${name}`, level: 'info' });
+  });
+}
+
+function saveAsProfile() {
+  openNewProfile();
+  document.getElementById('mKeywords').value = document.getElementById('cfgKeywords').value;
+  document.getElementById('mLocation').value  = document.getElementById('cfgLocation').value;
+}
+
+function closeModal() {
+  document.getElementById('profileModal').classList.remove('open');
+}
+
+// Close modal on overlay click
+document.getElementById('profileModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── LinkedIn Posts & Inbox ──────────────────────────────────────────────────
+function updateCharCount() {
+  const len = (document.getElementById('postText').value || '').length;
+  const el  = document.getElementById('postCharCount');
+  el.textContent = `${len} / 3000`;
+  el.style.color = len > 3000 ? 'var(--danger)' : len > 2500 ? 'var(--warn)' : 'var(--muted)';
+}
+
+function getLinkedInCreds() {
+  const stored = localStorage.getItem('jobbot_creds');
+  let email = '', password = '';
+  if (stored) {
+    try {
+      const c = JSON.parse(stored);
+      email    = (c.portals && c.portals.linkedin && c.portals.linkedin.email)    || '';
+      password = (c.portals && c.portals.linkedin && c.portals.linkedin.password) || '';
+    } catch (e) {}
+  }
+  return { email, password, ...getChromeProfileArgs() };
+}
+
+async function suggestPost() {
+  const topic = (document.getElementById('postTopic').value || '').trim();
+  if (!topic) { alert('Enter a topic or idea for the AI.'); return; }
+  const key = getGeminiKey();
+  if (!key) { alert('Add your Gemini API key in the Credentials tab first.'); return; }
+
+  const btn = document.getElementById('suggestBtn');
+  const errEl = document.getElementById('suggestError');
+  btn.disabled = true;
+  document.getElementById('suggestBtnText').textContent = 'Generating...';
+  errEl.style.display = 'none';
+  try {
+    const res  = await fetch('/api/post/suggest', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ topic, gemini_key: key }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) { errEl.textContent = data.error; errEl.style.display = 'block'; }
+    else { document.getElementById('postText').value = data.text; updateCharCount(); }
+  } catch(e) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+  finally { btn.disabled = false; document.getElementById('suggestBtnText').textContent = 'Suggest with AI'; }
+}
+
+async function schedulePost() {
+  const text     = (document.getElementById('postText').value || '').trim();
+  const timeVal  = document.getElementById('scheduleTime').value;
+  if (!text)    { alert('Post text is empty.'); return; }
+  if (!timeVal) { alert('Pick a date/time to schedule.'); return; }
+  const creds = getLinkedInCreds();
+  if (!creds.use_chrome_profile && (!creds.email || !creds.password)) {
+    alert('LinkedIn credentials not found — save them in the Credentials tab first (or enable Chrome profile).'); return;
+  }
+  const res  = await fetch('/api/post/schedule', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ text, scheduled_time: timeVal, li_email: creds.email, li_password: creds.password, ...getChromeProfileArgs() }),
+  });
+  const data = await res.json();
+  if (!res.ok || data.error) { alert('Error: ' + data.error); }
+  else {
+    alert('Scheduled! The bot will post at the selected time.');
+    document.getElementById('postText').value = '';
+    updateCharCount();
+    loadScheduledPosts();
+  }
+}
+
+async function loadScheduledPosts() {
+  try {
+    const res  = await fetch('/api/post/scheduled');
+    const data = await res.json();
+    const body = document.getElementById('scheduledPostsBody');
+    const posts = data.posts || [];
+    if (!posts.length) {
+      body.innerHTML = '<tr><td colspan="4" style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">No scheduled posts</td></tr>';
+      return;
+    }
+    const statusColor = {pending:'var(--warn)',posting:'var(--accent2)',posted:'var(--accent)',failed:'var(--danger)',cancelled:'var(--muted)',missed:'var(--muted)'};
+    body.innerHTML = posts.map(p => `
+      <tr style="border-top:1px solid var(--border);">
+        <td style="padding:10px 16px;font-family:var(--mono);font-size:11px;white-space:nowrap;">${p.scheduled_time||''}</td>
+        <td style="padding:10px 16px;font-size:13px;">${escHtml((p.text||'').slice(0,100))}${p.text&&p.text.length>100?'…':''}</td>
+        <td style="padding:10px 16px;"><span style="color:${statusColor[p.status]||'var(--muted)'};font-weight:600;font-size:11px;text-transform:uppercase;">${p.status}</span></td>
+        <td style="padding:10px 16px;">${p.status==='pending'?`<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;color:var(--danger);" onclick="cancelScheduled('${p.id}')">Cancel</button>`:''}</td>
+      </tr>`).join('');
+  } catch(e) {}
+}
+
+async function cancelScheduled(id) {
+  await fetch(`/api/post/scheduled/${id}`, {method:'DELETE'});
+  loadScheduledPosts();
+}
+
+async function postNow() {
+  const text = (document.getElementById('postText').value || '').trim();
+  if (!text) { alert('Post text cannot be empty.'); return; }
+  if (text.length > 3000) { alert('Post exceeds LinkedIn 3000 character limit.'); return; }
+
+  const creds = getLinkedInCreds();
+  if (!creds.use_chrome_profile && (!creds.email || !creds.password)) {
+    alert('LinkedIn credentials not found. Please enter them in the Credentials tab first (or enable Chrome profile).');
+    return;
+  }
+
+  const btn    = document.getElementById('postNowBtn');
+  const btnT   = document.getElementById('postNowBtnText');
+  const status = document.getElementById('postNowStatus');
+  btn.disabled = true;
+  btnT.textContent = 'Posting...';
+  status.style.color = 'var(--warn)';
+  status.textContent = 'Opening LinkedIn browser...';
+
+  try {
+    const res = await fetch('/api/post/now', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, li_email: creds.email, li_password: creds.password, ...getChromeProfileArgs() }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      status.style.color = 'var(--danger)';
+      status.textContent = data.error || 'Failed to start post';
+      btn.disabled = false;
+      btnT.textContent = 'Post Now';
+    } else {
+      status.textContent = 'Browser launched — watch for LinkedIn to post...';
+    }
+  } catch (e) {
+    status.style.color = 'var(--danger)';
+    status.textContent = 'Request failed: ' + e.message;
+    btn.disabled = false;
+    btnT.textContent = 'Post Now';
+  }
+}
+
+function renderPostsHistory(posts) {
+  const body = document.getElementById('postsHistoryBody');
+  if (!posts || !posts.length) {
+    body.innerHTML = '<tr><td colspan="3" style="padding:24px;text-align:center;color:var(--muted);font-size:13px;">No posts yet</td></tr>';
+    return;
+  }
+  body.innerHTML = posts.map(p => {
+    const preview = (p.text || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const short   = preview.length > 120 ? preview.slice(0, 120) + '…' : preview;
+    const statusColor = p.status === 'posted' ? 'var(--accent)' : p.status === 'pending' ? 'var(--warn)' : 'var(--danger)';
+    const badge = `<span style="color:${statusColor};font-weight:600;text-transform:uppercase;font-size:11px;">${p.status}</span>`;
+    return `<tr style="border-top:1px solid var(--border);">
+      <td style="padding:10px 16px;white-space:nowrap;font-family:var(--mono);font-size:11px;color:var(--muted);">${p.ts||''}</td>
+      <td style="padding:10px 16px;font-size:13px;">${short}</td>
+      <td style="padding:10px 16px;">${badge}${p.error ? `<div style="font-size:11px;color:var(--danger);margin-top:2px;">${p.error}</div>` : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadPosts() {
+  try {
+    const res  = await fetch('/api/posts');
+    const data = await res.json();
+    renderPostsHistory(data.posts || []);
+    const s = data.status;
+    const btn  = document.getElementById('postNowBtn');
+    const btnT = document.getElementById('postNowBtnText');
+    const statusEl = document.getElementById('postNowStatus');
+    if (s === 'posting') {
+      btn.disabled = true; btnT.textContent = 'Posting...';
+      statusEl.textContent = 'Browser is posting...'; statusEl.style.color = 'var(--warn)';
+    } else if (s === 'done') {
+      btn.disabled = false; btnT.textContent = 'Post Now';
+      statusEl.textContent = 'Posted!'; statusEl.style.color = 'var(--accent)';
+    } else if (s === 'error') {
+      btn.disabled = false; btnT.textContent = 'Post Now';
+      statusEl.textContent = 'Failed — see history'; statusEl.style.color = 'var(--danger)';
+    }
+  } catch (e) {}
+}
+
+// ── Inbox ───────────────────────────────────────────────────────────────────
+async function fetchInbox() {
+  const creds = getLinkedInCreds();
+  if (!creds.use_chrome_profile && (!creds.email || !creds.password)) {
+    alert('LinkedIn credentials not found — save them in the Credentials tab first (or enable Chrome profile).'); return;
+  }
+  const btn    = document.getElementById('fetchInboxBtn');
+  const status = document.getElementById('inboxStatus');
+  btn.disabled = true;
+  document.getElementById('fetchInboxBtnText').textContent = 'Fetching...';
+  status.textContent = 'Opening browser & logging in — this takes ~20s...';
+  status.style.color = 'var(--warn)';
+
+  try {
+    const res  = await fetch('/api/chat/inbox', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ li_email: creds.email, li_password: creds.password, ...getChromeProfileArgs() }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      status.textContent = 'Error: ' + data.error; status.style.color = 'var(--danger)';
+    } else {
+      status.textContent = `${data.conversations.length} conversations loaded`; status.style.color = 'var(--accent)';
+      renderInbox(data.conversations);
+    }
+  } catch(e) { status.textContent = e.message; status.style.color = 'var(--danger)'; }
+  finally { btn.disabled = false; document.getElementById('fetchInboxBtnText').textContent = 'Fetch Messages'; }
+}
+
+function renderInbox(convos) {
+  const list = document.getElementById('inboxList');
+  if (!convos.length) {
+    list.innerHTML = '<p style="color:var(--muted);font-size:13px;">No conversations found.</p>';
+    return;
+  }
+  list.innerHTML = convos.map((c, i) => `
+    <div style="background:var(--bg2);border:1px solid var(--border)${c.unread?';border-left:3px solid var(--accent2)':''};border-radius:var(--radius);padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+        <div>
+          <span style="font-weight:600;font-size:14px;">${escHtml(c.sender||'Unknown')}</span>
+          ${c.unread?'<span style="background:var(--accent2);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:8px;">NEW</span>':''}
+        </div>
+        <span style="font-size:11px;color:var(--muted);font-family:var(--mono);">${escHtml(c.ts||'')}</span>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">${escHtml((c.preview||'').slice(0,200))}</p>
+      <details>
+        <summary style="cursor:pointer;font-size:12px;color:var(--accent2);user-select:none;">Reply</summary>
+        <div style="margin-top:10px;">
+          <textarea id="replyText_${i}" rows="3" placeholder="Type your reply..."
+            style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:8px;font-size:13px;resize:vertical;font-family:var(--font);"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="btn btn-blue" onclick="suggestReply(${i},'${escHtml(c.sender||'')}','${escAttr(c.preview||'')}')">Suggest with AI</button>
+            <button class="btn btn-green" onclick="sendReply(${i},'${escAttr(c.url||'')}')">Send Reply</button>
+          </div>
+          <div id="replyStatus_${i}" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+        </div>
+      </details>
+    </div>`).join('');
+}
+
+function escAttr(s) {
+  return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+async function suggestReply(idx, sender, message) {
+  const key = getGeminiKey();
+  if (!key) { alert('Add your Gemini API key in the Credentials tab first.'); return; }
+  const statusEl = document.getElementById(`replyStatus_${idx}`);
+  statusEl.textContent = 'Generating reply...'; statusEl.style.color = 'var(--warn)';
+  try {
+    const res  = await fetch('/api/chat/suggest', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ sender, message, gemini_key: key }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) { statusEl.textContent = data.error; statusEl.style.color='var(--danger)'; }
+    else { document.getElementById(`replyText_${idx}`).value = data.reply; statusEl.textContent=''; }
+  } catch(e) { statusEl.textContent = e.message; statusEl.style.color='var(--danger)'; }
+}
+
+async function sendReply(idx, url) {
+  const text   = (document.getElementById(`replyText_${idx}`)?.value || '').trim();
+  const creds  = getLinkedInCreds();
+  const status = document.getElementById(`replyStatus_${idx}`);
+  if (!text) { alert('Reply text is empty.'); return; }
+  if (!url)  { alert('No conversation URL — cannot send.'); return; }
+  if (!creds.use_chrome_profile && (!creds.email || !creds.password)) { alert('LinkedIn credentials missing — add them or enable Chrome profile.'); return; }
+
+  status.textContent = 'Opening browser to send...'; status.style.color = 'var(--warn)';
+  try {
+    const res  = await fetch('/api/chat/reply', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ url, reply: text, li_email: creds.email, li_password: creds.password, ...getChromeProfileArgs() }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) { status.textContent = 'Error: ' + data.error; status.style.color='var(--danger)'; }
+    else { status.textContent = 'Sent!'; status.style.color = 'var(--accent)'; document.getElementById(`replyText_${idx}`).value = ''; }
+  } catch(e) { status.textContent = e.message; status.style.color='var(--danger)'; }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+# ============================================================
+#  Multi-Portal Job Bot - Master Config
+#  Fill in your details, then run: python main.py
+# ============================================================
+
+# --- Your Profile ---
+profile:
+  full_name: "Ankit Sharma"
+  email: "your_email@gmail.com"
+  phone: "+91-9999999999"
+  current_city: "Noida"
+  current_location: "Noida, Uttar Pradesh, India"
+  years_of_experience: "5"
+  resume_path: "resume.pdf"         # place resume in same folder as main.py
+  notice_period: "Immediate"        # or "30 days", "60 days" etc.
+  current_ctc: "8"                  # in LPA
+  expected_ctc: "12"                # in LPA
+
+# --- Job Search Preferences ---
+search:
+  keywords:
+    - "Azure Administrator"
+    - "Cloud Engineer"
+    - "IT Trainer Microsoft"
+    - "Microsoft 365 Administrator"
+    - "Intune Administrator"
+  location: "Noida"
+  experience_min: 3                 # years
+  experience_max: 8
+  date_posted: "past_week"          # any_time | past_month | past_week | past_24h
+  max_per_portal: 15                # max applications per portal per run
+  blacklisted_companies:
+    - ""
+  blacklisted_keywords:
+    - "unpaid"
+    - "intern"
+    - "fresher only"
+
+# --- Portal Credentials & Toggle ---
+portals:
+  linkedin:
+    enabled: true
+    email: "your_linkedin_email@gmail.com"
+    password: "your_linkedin_password"
+
+  naukri:
+    enabled: true
+    email: "your_naukri_email@gmail.com"
+    password: "your_naukri_password"
+
+  indeed:
+    enabled: true
+    email: "your_indeed_email@gmail.com"
+    password: "your_indeed_password"
+
+  foundit:                          # formerly Monster India
+    enabled: true
+    email: "your_foundit_email@gmail.com"
+    password: "your_foundit_password"
+
+  shine:
+    enabled: true
+    email: "your_shine_email@gmail.com"
+    password: "your_shine_password"
+
+  timesjobs:
+    enabled: true
+    email: "your_timesjobs_email@gmail.com"
+    password: "your_timesjobs_password"
+
+  glassdoor:
+    enabled: false                  # Glassdoor redirects to Indeed for apply; turn off to avoid duplicates
+    email: "your_glassdoor_email@gmail.com"
+    password: "your_glassdoor_password"
+
+# --- LinkedIn Posting (optional) ---
+linkedin_posting:
+  enabled: true
+  posts:
+    - text: |
+        🚀 Excited to share that I've been helping professionals ace their Microsoft AZ-104 certification!
+
+        If you're preparing for Azure Administrator — here are 3 tips that actually work:
+        ✅ Focus on IAM and RBAC concepts deeply
+        ✅ Practice with real Azure portal labs, not just theory
+        ✅ Use Microsoft Learn + practice tests together
+
+        Drop a comment if you want free resources! 👇
+
+        #Azure #AZ104 #MicrosoftCertification #CloudComputing #ITTraining
+
+# --- Browser Settings ---
+browser:
+  headless: false          # false = visible browser (recommended first time)
+  slow_mo: true
+
+# --- Output / Logging ---
+output:
+  save_csv: true           # saves all found jobs to jobs_found.csv
+  csv_file: "outputs/jobs_found.csv"
+  log_file: "outputs/bot_log.txt"

@@ -1,0 +1,77 @@
+profiles:
+  Azure Admin:
+    keywords:
+      - Azure Administrator
+      - AZ-104 Cloud
+      - Cloud Administrator Azure
+      - Azure Infrastructure Engineer
+    location: Noida
+    experience_min: 3
+    experience_max: 8
+    salary_min_lpa: 8
+    salary_max_lpa: 18
+    portals:
+      - linkedin
+      - naukri
+      - indeed
+      - foundit
+      - shine
+      - timesjobs
+
+  IT Trainer:
+    keywords:
+      - IT Trainer Microsoft
+      - Corporate Trainer Cloud
+      - Azure Trainer
+      - Microsoft 365 Trainer
+    location: Delhi NCR
+    experience_min: 2
+    experience_max: 10
+    salary_min_lpa: 6
+    salary_max_lpa: 14
+    portals:
+      - linkedin
+      - naukri
+      - indeed
+      - timesjobs
+
+  Intune Admin:
+    keywords:
+      - Intune Administrator
+      - MDM Administrator
+      - Microsoft Endpoint Manager
+      - SCCM Intune
+    location: India
+    experience_min: 2
+    experience_max: 7
+    salary_min_lpa: 7
+    salary_max_lpa: 16
+    portals:
+      - linkedin
+      - naukri
+      - indeed
+      - foundit
+
+  Full Stack Java - Switch:
+    keywords:
+      - Senior Java Developer
+      - Full Stack Java Developer
+      - Java Tech Lead
+      - Java Spring Boot Developer
+      - Full Stack Developer Java React
+      - Java Architect
+      - Senior Software Engineer Java
+      - Lead Software Engineer Java
+    location: Delhi NCR
+    experience_min: 10
+    experience_max: 14
+    salary_min_lpa: 25
+    salary_max_lpa: 50
+    portals:
+      - linkedin
+      - naukri
+      - indeed
+      - foundit
+      - shine
+      - timesjobs
+    notes: "12 yrs Full Stack Java. Spring Boot, Microservices, React/Angular, REST APIs, Docker/Kubernetes. Targeting senior/lead/architect roles in product/fintech companies."
